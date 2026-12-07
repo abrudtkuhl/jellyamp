@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2120"/>
+      <stop offset="0.55" stop-color="#0b0f0d"/>
+      <stop offset="1" stop-color="#040605"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#7dff5a" stop-opacity="0.20"/>
+      <stop offset="0.6" stop-color="#7dff5a" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#7dff5a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jelly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c6ffae"/>
+      <stop offset="0.45" stop-color="#7dff5a"/>
+      <stop offset="1" stop-color="#2f9e4f"/>
+    </linearGradient>
+    <linearGradient id="tentacle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8dff6c"/>
+      <stop offset="1" stop-color="#1f7a3a"/>
+    </linearGradient>
+    <radialGradient id="lure" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#ffeaa3"/>
+      <stop offset="0.5" stop-color="#ffbf00"/>
+      <stop offset="1" stop-color="#9a5b00"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <clipPath id="frame">
+      <rect x="0" y="0" width="1024" height="1024" rx="224"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#halo)"/>
+
+    <!-- LCD scanlines -->
+    <g stroke="#7dff5a" stroke-opacity="0.035" stroke-width="2">
+      <line x1="0" y1="128" x2="1024" y2="128"/>
+      <line x1="0" y1="192" x2="1024" y2="192"/>
+      <line x1="0" y1="256" x2="1024" y2="256"/>
+      <line x1="0" y1="320" x2="1024" y2="320"/>
+      <line x1="0" y1="384" x2="1024" y2="384"/>
+      <line x1="0" y1="448" x2="1024" y2="448"/>
+      <line x1="0" y1="512" x2="1024" y2="512"/>
+      <line x1="0" y1="576" x2="1024" y2="576"/>
+      <line x1="0" y1="640" x2="1024" y2="640"/>
+      <line x1="0" y1="704" x2="1024" y2="704"/>
+      <line x1="0" y1="768" x2="1024" y2="768"/>
+      <line x1="0" y1="832" x2="1024" y2="832"/>
+      <line x1="0" y1="896" x2="1024" y2="896"/>
+    </g>
+
+    <!-- amber lure -->
+    <circle cx="512" cy="150" r="26" fill="#ffbf00" opacity="0.35" filter="url(#soft)"/>
+    <circle cx="512" cy="150" r="18" fill="url(#lure)"/>
+
+    <!-- jellyfish dome -->
+    <g filter="url(#glow)">
+      <path d="M282 438
+               C282 292 384 202 512 202
+               C640 202 742 292 742 438
+               C742 462 726 478 700 478
+               L324 478
+               C298 478 282 462 282 438 Z"
+            fill="url(#jelly)"/>
+    </g>
+    <path d="M342 392
+             C360 306 424 252 512 252
+             C600 252 664 306 682 392"
+          fill="none" stroke="#e2ffd6" stroke-opacity="0.55" stroke-width="16" stroke-linecap="round"/>
+
+    <!-- tentacles as a waveform -->
+    <g fill="url(#tentacle)">
+      <rect x="330"  y="512" width="24" height="104" rx="12"/>
+      <rect x="392"  y="512" width="24" height="178" rx="12"/>
+      <rect x="454"  y="512" width="24" height="252" rx="12"/>
+      <rect x="516"  y="512" width="24" height="308" rx="12"/>
+      <rect x="578"  y="512" width="24" height="252" rx="12"/>
+      <rect x="640"  y="512" width="24" height="178" rx="12"/>
+      <rect x="702"  y="512" width="24" height="104" rx="12"/>
+    </g>
+    <g fill="#ffe9a8" opacity="0.55">
+      <rect x="454"  y="512" width="24" height="252" rx="12"/>
+      <rect x="516"  y="512" width="24" height="308" rx="12"/>
+      <rect x="578"  y="512" width="24" height="252" rx="12"/>
+    </g>
+
+    <!-- play badge -->
+    <circle cx="512" cy="396" r="54" fill="#061008" opacity="0.55"/>
+    <path d="M496 370 L544 396 L496 422 Z" fill="#d8ffca"/>
+  </g>
+
+  <rect x="1" y="1" width="1022" height="1022" rx="223" fill="none" stroke="#3b4a40" stroke-opacity="0.8" stroke-width="2"/>
+</svg>

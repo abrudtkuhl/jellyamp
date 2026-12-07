@@ -1,0 +1,52 @@
+[package]
+name = "jellyamp"
+version = "0.1.0"
+edition = "2024"
+description = "A Winamp-flavoured desktop music player for Jellyfin"
+repository = "https://github.com/abrudtkuhl/jellyamp"
+license = "MIT"
+readme = "README.md"
+keywords = ["jellyfin", "music", "player", "winamp"]
+categories = ["multimedia::audio", "gui"]
+
+[features]
+hot = ["rune/hot"]
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
+dirs = "6"
+rodio = { version = "0.23", default-features = false, features = ["playback", "flac", "mp3", "mp4", "vorbis", "wav"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Cargo does not inherit [patch.crates-io] from dependencies; keep these on the same URL and rev as `rune`.
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "70c5c9668d3e060b3d47ee38207862f4eca1e03a" }
+
+[profile.rune-hot]
+inherits = "dev"
+debug = 0
+incremental = true
+
+[profile.rune-hot.package.png]
+opt-level = 3
+
+[profile.rune-hot.package.fdeflate]
+opt-level = 3

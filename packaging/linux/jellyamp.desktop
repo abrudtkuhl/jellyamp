@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=JellyAmp
+GenericName=Music Player
+Comment=Play music from your Jellyfin server
+Exec=jellyamp
+Icon=jellyamp
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=jellyfin;music;player;streaming;
+StartupNotify=true
