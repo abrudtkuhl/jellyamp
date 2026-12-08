@@ -399,21 +399,54 @@ pub fn poll(s: &mut State, _time: f64, tx: &mut Tx) -> bool {
     changed
 }
 
+// ---------------------------------------------------------------- actions
+
 pub fn on_key(s: &mut State, event: &KeyEvent, _: &mut Tx) -> bool {
     match &event.key {
-        Key::Text(t) if t == " " => toggle(s),
-        Key::Left => seek(s, -5.0),
-        Key::Right => seek(s, 5.0),
-        Key::Text(t) if t == "n" => next_track(s),
-        Key::Text(t) if t == "p" => prev_track(s),
-        Key::Text(t) if t == "m" => {
-            if let Some(player) = &s.player {
-                player.set_muted(!player.muted());
+        Key::Text(t) => {
+            // --- Play / Pause: Space bar ---
+            if t == " " {
+                toggle(s);
+                return true;
+            }
+            // --- Next / Previous ---
+            if t == "n" {
+                next_track(s);
+                return true;
+            }
+            if t == "p" {
+                prev_track(s);
+                return true;
+            }
+            // --- Mute ---
+            if t == "m" {
+                if let Some(player) = &s.player {
+                    player.set_muted(!player.muted());
+                }
+                return true;
             }
         }
-        _ => return false,
+        // --- Arrow keys: seek 5 seconds ---
+        Key::Left => {
+            seek(s, -5.0);
+            return true;
+        }
+        Key::Right => {
+            seek(s, 5.0);
+            return true;
+        }
+        Key::Up => {
+            seek(s, 5.0);
+            return true;
+        }
+        Key::Down => {
+            seek(s, -5.0);
+            return true;
+        }
+        _ => {}
     }
-    true
+    // --- Unhandled: return false ---
+    false
 }
 
 // ---------------------------------------------------------------- actions
