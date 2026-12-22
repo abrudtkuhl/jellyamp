@@ -1,6 +1,6 @@
 //! The Winamp-flavoured skin: connect panel, library browser, album view and transport bar.
 
-use rune::{Color, Cx, El, ScrollSpec, TextStyle, col, el, row, text, text_input};
+use rune::{Color, Cx, El, GrowthSpec, ScrollSpec, TextStyle, col, el, row, text, text_input};
 
 use crate::api::{Album, Track};
 use crate::app::{self, LibraryTab, Screen, State};
@@ -17,6 +17,7 @@ fn mono(size: f32, weight: f32) -> TextStyle {
     TextStyle::new(size, weight).mono()
 }
 
+#[derive(Clone)]
 #[allow(dead_code)]
 struct Pal {
     bg: Color,
@@ -463,6 +464,8 @@ fn sidebar(s: &State, p: &Pal) -> El {
             LibraryTab::Songs,
             s.library_tab == LibraryTab::Songs,
         ));
+
+    // Long lists are virtualized: only the rows on screen are built and laid out.
     let mut list = col().w_full().gap(1.0).scroll(ScrollSpec::default());
     if s.library_tab == LibraryTab::Albums && s.albums.is_empty() {
         let message = if s.busy { "Loading…" } else { "No albums." };
@@ -475,8 +478,21 @@ fn sidebar(s: &State, p: &Pal) -> El {
         );
     }
     if s.library_tab == LibraryTab::Albums {
-        for album in &s.albums {
-            list = list.child(album_row(s, album, p));
+        if !s.albums.is_empty() {
+            let pal = p.clone();
+            list = list.child(
+                col()
+                    .key("album-rows")
+                    .w_full()
+                    .gap(1.0)
+                    .growth(GrowthSpec::default())
+                    .virtual_rows(
+                        s.albums.len(),
+                        54.0,
+                        |s: &State, i| s.albums[i].id.clone().into(),
+                        move |s: &State, i| album_row(s, &s.albums[i], &pal),
+                    ),
+            );
         }
     } else if s.tracks.is_empty() {
         list = list.child(
@@ -491,9 +507,20 @@ fn sidebar(s: &State, p: &Pal) -> El {
             ),
         );
     } else {
-        for (index, track) in s.tracks.iter().enumerate() {
-            list = list.child(track_row(s, index, track, p));
-        }
+        let pal = p.clone();
+        list = list.child(
+            col()
+                .key("song-rows")
+                .w_full()
+                .gap(1.0)
+                .growth(GrowthSpec::default())
+                .virtual_rows(
+                    s.tracks.len(),
+                    34.0,
+                    |s: &State, i| s.tracks[i].id.clone().into(),
+                    move |s: &State, i| track_row(s, &s.tracks[i], &pal),
+                ),
+        );
     }
 
     let mut sidebar_col = col()
@@ -521,7 +548,11 @@ fn sidebar(s: &State, p: &Pal) -> El {
 fn album_row(s: &State, album: &Album, p: &Pal) -> El {
     let selected = s.open_album.as_deref() == Some(album.id.as_str());
     let id = album.id.clone();
-    let art = match s.art.get(&album.id) {
+    let art = match album
+        .has_art
+        .then(|| app::album_art(s, &album.id))
+        .flatten()
+    {
         Some(image) => el().size(38.0, 38.0).radius(2.0).pixels(image.pixels()),
         None => el()
             .size(38.0, 38.0)
@@ -628,7 +659,8 @@ fn home_screen(s: &State, p: &Pal) -> El {
         );
     }
     let feature_art = lead
-        .and_then(|a| s.art.get(&a.id))
+        .filter(|a| a.has_art)
+        .and_then(|a| app::album_art(s, &a.id))
         .map(|image| el().size(142.0, 142.0).radius(3.0).pixels(image.pixels()))
         .unwrap_or_else(|| {
             el().size(142.0, 142.0)
@@ -703,7 +735,11 @@ fn placeholder(p: &Pal, message: &str) -> El {
 }
 
 fn album_view(s: &State, album: &Album, p: &Pal) -> El {
-    let art = match s.art.get(&album.id) {
+    let art = match album
+        .has_art
+        .then(|| app::album_art(s, &album.id))
+        .flatten()
+    {
         Some(image) => el().size(112.0, 112.0).radius(3.0).pixels(image.pixels()),
         None => el()
             .size(112.0, 112.0)
@@ -768,9 +804,6 @@ fn album_view(s: &State, album: &Album, p: &Pal) -> El {
     );
 
     let mut list = col().w_full().gap(1.0).scroll(ScrollSpec::default());
-    for (i, track) in s.tracks.iter().enumerate() {
-        list = list.child(track_row(s, i, track, p));
-    }
     if s.tracks.is_empty() {
         list = list.child(
             col().padding(20.0).child(
@@ -783,6 +816,21 @@ fn album_view(s: &State, album: &Album, p: &Pal) -> El {
                 .color(p.faint),
             ),
         );
+    } else {
+        let pal = p.clone();
+        list = list.child(
+            col()
+                .key("album-tracks")
+                .w_full()
+                .gap(1.0)
+                .growth(GrowthSpec::default())
+                .virtual_rows(
+                    s.tracks.len(),
+                    34.0,
+                    |s: &State, i| s.tracks[i].id.clone().into(),
+                    move |s: &State, i| track_row(s, &s.tracks[i], &pal),
+                ),
+        );
     }
 
     col()
@@ -793,8 +841,9 @@ fn album_view(s: &State, album: &Album, p: &Pal) -> El {
         .child(list.key("album-list").grow(1.0).min_h(0.0))
 }
 
-fn track_row(s: &State, index: usize, track: &Track, p: &Pal) -> El {
-    let playing = s.current == Some(index);
+fn track_row(s: &State, track: &Track, p: &Pal) -> El {
+    let playing = s.current.as_ref().is_some_and(|c| c.id == track.id);
+    let id = track.id.clone();
     row()
         .key(format!("track-{}", track.id))
         .h(34.0)
@@ -804,7 +853,7 @@ fn track_row(s: &State, index: usize, track: &Track, p: &Pal) -> El {
         .fill(if playing { p.raised } else { p.bg })
         .hover(p.raised.alpha(0.5))
         .press(p.green_dim.alpha(0.2))
-        .on_press(move |s: &mut State| app::play_index(s, index))
+        .on_press(move |s: &mut State| app::play_track_id(s, &id))
         .child(
             text(format!("{:02}", track.index))
                 .font(mono(10.5, 500.0))
@@ -841,13 +890,7 @@ fn track_row(s: &State, index: usize, track: &Track, p: &Pal) -> El {
 
 fn player_bar(s: &State, p: &Pal) -> El {
     let playing = s.player.as_ref().map(|pl| pl.is_playing()).unwrap_or(false);
-    let position = s.player.as_ref().map(|pl| pl.time()).unwrap_or(0.0);
-    let duration = s
-        .player
-        .as_ref()
-        .and_then(|pl| pl.duration())
-        .filter(|d| *d > 0.0)
-        .unwrap_or_else(|| app::now_playing(s).map(|t| t.duration()).unwrap_or(0.0));
+    let duration = app::playback_duration(s);
 
     let track = app::now_playing(s);
     let title = track
@@ -876,7 +919,8 @@ fn player_bar(s: &State, p: &Pal) -> El {
     };
 
     let art = track
-        .and_then(|t| s.art.get(&t.album_id))
+        .filter(|t| s.albums.iter().any(|a| a.id == t.album_id && a.has_art))
+        .and_then(|t| app::album_art(s, &t.album_id))
         .map(|image| el().size(44.0, 44.0).radius(2.0).pixels(image.pixels()))
         .unwrap_or_else(|| {
             el().size(44.0, 44.0)
@@ -927,12 +971,13 @@ fn player_bar(s: &State, p: &Pal) -> El {
                         .gap(8.0)
                         .center_y()
                         .child(
-                            text(winamp_clock(position))
+                            text(s.position_text.get().to_string())
                                 .font(mono(10.0, 500.0))
                                 .color(p.green)
-                                .w(40.0),
+                                .w(40.0)
+                                .live_text(&s.position_text),
                         )
-                        .child(progress_bar(position, duration, playing, p))
+                        .child(progress_bar(s, playing, p))
                         .child(
                             text(winamp_clock(duration))
                                 .font(mono(10.0, 400.0))
@@ -1060,14 +1105,9 @@ fn vol_step(label: &str, p: &Pal) -> El {
         .child(text(label).font(ui(11.0, 700.0)).color(p.text))
 }
 
-/// Slim read-only progress bar; seeking is done with ←/→.
-fn progress_bar(position: f64, duration: f64, playing: bool, p: &Pal) -> El {
-    let percent = if duration > 0.0 {
-        (position / duration).clamp(0.0, 1.0) as f32
-    } else {
-        0.0
-    };
-
+/// Slim read-only progress bar; seeking is done with ←/→. The fill is bound to the live
+/// progress value so playback updates it without rebuilding the view.
+fn progress_bar(s: &State, playing: bool, p: &Pal) -> El {
     row()
         .grow(1.0)
         .min_w(0.0)
@@ -1076,12 +1116,13 @@ fn progress_bar(position: f64, duration: f64, playing: bool, p: &Pal) -> El {
         .fill(p.sunken)
         .border(1.0, p.bevel_dark)
         .child(
-            el().grow(percent.max(0.0001))
+            el().w_full()
                 .h_full()
                 .radius(2.0)
-                .fill(if playing { p.green } else { p.green_dim }),
+                .origin(0.0, 0.5)
+                .fill(if playing { p.green } else { p.green_dim })
+                .live_w_frac(&s.progress),
         )
-        .child(el().grow((1.0 - percent).max(0.0001)).h_full())
 }
 
 // ---------------------------------------------------------------- formatting
@@ -1092,7 +1133,7 @@ fn clock(seconds: f64) -> String {
 }
 
 /// Format seconds as MM:SS for Winamp-style display
-fn winamp_clock(seconds: f64) -> String {
+pub(crate) fn winamp_clock(seconds: f64) -> String {
     let total = seconds.max(0.0) as u64;
     if total >= 3600 {
         format!(

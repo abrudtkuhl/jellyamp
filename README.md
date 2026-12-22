@@ -52,8 +52,9 @@ your operating system's certificate store, so private CAs installed on the machi
 JellyAmp talks only to the Jellyfin server you enter. It has no analytics, telemetry, or
 third-party services.
 
-Tracks are downloaded to a temporary file only long enough to decode them, then deleted when the
-next track starts or you disconnect. Leftovers from a crash are cleared on the next launch.
+Tracks stream progressively: playback starts once a small buffer has arrived, the rest is fetched
+in memory in the background, and nothing is written to disk. Temporary files from older versions
+are cleared on launch.
 
 The session (server URL, username, and access token) is stored in:
 
@@ -118,7 +119,7 @@ workflow does the same when the matching repository secrets are configured.
 ## Layout
 
 - `src/api.rs` — Jellyfin REST client and session persistence (blocking; runs on Rune's pool)
-- `src/audio.rs` — download + rodio playback (cpal output, Symphonia decoding)
+- `src/audio.rs` — progressive streaming + rodio playback (cpal output, Symphonia decoding)
 - `src/app.rs` — state, `setup`/`poll`, actions; background work through `rune::Latest`
 - `src/view.rs` — the skin
 - `src/main.rs` — `AppSpec`

@@ -1,13 +1,12 @@
 //! Playback.
 //!
-//! JellyAmp downloads the authenticated stream to a temporary file and decodes it with rodio
-//! (cpal output + Symphonia). Doing this on every platform keeps volume, mute, and seeking
+//! JellyAmp decodes the authenticated Jellyfin stream with rodio (cpal output + Symphonia) while
+//! it downloads in the background. Doing this on every platform keeps volume, mute, and seeking
 //! consistent, including on macOS where Rune's AVFoundation player has no volume control.
 
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use crate::api::{self, Session};
+use crate::api::AudioStream;
 
 pub struct AudioPlayer {
     // The sink keeps the OS output stream alive for as long as the player exists.
@@ -19,14 +18,22 @@ pub struct AudioPlayer {
 }
 
 impl AudioPlayer {
-    pub fn open_file(path: &Path, duration: f64, volume: f32) -> Result<Self, String> {
+    pub fn open_stream(stream: AudioStream, duration: f64, volume: f32) -> Result<Self, String> {
         use rodio::Source as _;
 
         let sink = rodio::DeviceSinkBuilder::open_default_sink()
             .map_err(|e| format!("No audio output device: {e}"))?;
-        let file = std::fs::File::open(path)
-            .map_err(|e| format!("Could not open the downloaded track: {e}"))?;
-        let decoder = rodio::Decoder::try_from(file)
+
+        let content_type = stream.content_type.clone();
+        let mut builder = rodio::Decoder::builder().with_data(stream.reader);
+        if let Some(length) = stream.content_length {
+            builder = builder.with_byte_len(length);
+        }
+        if let Some(mime) = content_type.as_deref() {
+            builder = builder.with_mime_type(mime);
+        }
+        let decoder = builder
+            .build()
             .map_err(|e| format!("Could not decode this track: {e}"))?;
         let decoded = decoder.total_duration().map(|d| d.as_secs_f64());
         let duration = decoded
@@ -45,16 +52,6 @@ impl AudioPlayer {
             volume: AtomicU32::new(volume.to_bits()),
             muted: AtomicBool::new(false),
         })
-    }
-
-    /// Download the stream and start decoding it. Blocking: call from Rune's background pool.
-    pub fn download(
-        session: &Session,
-        item_id: &str,
-        transcode: bool,
-        bitrate: u32,
-    ) -> Result<std::path::PathBuf, String> {
-        api::download_track(session, item_id, transcode, bitrate)
     }
 
     pub fn is_playing(&self) -> bool {
