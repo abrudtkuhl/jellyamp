@@ -592,6 +592,7 @@ fn open_album_inner(s: &mut State, album_id: String, autoplay: bool) {
     s.error = None;
     s.open_album = Some(album_id.clone());
     s.tracks.clear();
+    s.current = None; // Clear stale current track when switching albums
     s.tracks_job.request((), move |_| {
         api::tracks(&session, &album_id).map(|t| (album_id, t))
     });
@@ -614,9 +615,25 @@ pub fn load_songs(s: &mut State) {
     s.library_tab = LibraryTab::Songs;
     s.open_album = None;
     s.tracks.clear();
+    s.current = None; // Clear stale current track when switching to songs view
     s.busy = true;
     s.error = None;
     s.songs_job.request((), move |_| api::songs(&session));
+}
+
+/// Refresh the library by re-fetching albums and tracks from the Jellyfin server.
+/// This does not require disconnecting and reconnecting.
+pub fn refresh_library(s: &mut State) {
+    let Some(session) = s.session.clone() else {
+        s.error = Some("Not connected to a server.".to_string());
+        return;
+    };
+    s.busy = true;
+    s.error = None;
+    // Reset art cache so covers are re-fetched
+    s.art.reset();
+    // Re-load the album list
+    s.albums_job.request((), move |_| api::albums(&session));
 }
 
 /// Forget the saved token and return to the sign-in screen.

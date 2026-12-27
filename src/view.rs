@@ -409,6 +409,20 @@ fn connection_footer(s: &State, p: &Pal) -> El {
                 .color(p.faint)
                 .on_press(|s: &mut State| app::disconnect(s)),
         );
+        footer = footer.child(
+            el().w(80.0).h(24.0)
+                .px(8.0)
+                .radius(3.0)
+                .fill(p.panel)
+                .border(1.0, p.bevel_mid)
+                .center_y()
+                .on_press(|s: &mut State| app::refresh_library(s))
+                .child(
+                    text("REFRESH")
+                        .font(mono(9.0, 700.0).tracking(0.7))
+                        .color(p.green_dim),
+                ),
+        );
     }
     footer
 }
